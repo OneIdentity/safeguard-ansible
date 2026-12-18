@@ -113,10 +113,16 @@ Parameters:
 * **spp_user** - The authentication user name.
 * **spp_password** - The authentication password.
 * **spp_credential_type** (optional) - Type of credential to retrieve: `password` (default) or `privatekey`.
+* **spp_include_passphrase** (optional) - For `privatekey` lookups, return a mapping with `PrivateKey` and `Passphrase` instead of just the key string. Defaults to `false`.
 * **spp_ca_cert** (optional) - Full path to a CA certificate bundle for TLS verification. When provided, overrides the system CA store.
 * **spp_validate_certs** (optional) - Whether to validate TLS certificates (default: `true`). Set to `false` only for testing with self-signed certificates.
 
 ## Examples
+
+To access both fields, call `query()` with `spp_credential_type='privatekey'`
+and `spp_include_passphrase=true`, then use `| first` to get the mapping.
+Read its `PrivateKey` and `Passphrase` fields and set `no_log: true` on tasks
+that retrieve or use either value.
 
 Inventory file:
 

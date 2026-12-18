@@ -74,6 +74,13 @@ DOCUMENTATION = """
         ini:
           - section: safeguard
             key: spp_credential_type
+      spp_include_passphrase:
+        description:
+          - For private-key lookups, return a mapping with both the private key and its passphrase.
+          - Password lookups are unaffected.
+        type: bool
+        default: false
+        version_added: "2.1.0"
       spp_ca_cert:
         description: >-
           Full path to a CA certificate bundle for TLS verification of the SPP appliance.
@@ -140,6 +147,16 @@ EXAMPLES = """
     - name: retrieve an SSH key for a specific account
       ansible.builtin.set_fact:
         sshkey: "{{ lookup('oneidentity.safeguardcollection.safeguardaccessrequest', 'myasset', 'root', spp_appliance=spp_appliance, spp_provider=spp_provider, spp_user=spp_user, spp_password=spp_password, spp_credential_type='privatekey') }}"
+      no_log: true
+
+    - name: retrieve an SSH key and its passphrase
+      ansible.builtin.set_fact:
+        sshkey_details: >-
+          {{ query('oneidentity.safeguardcollection.safeguardaccessrequest', 'myasset', 'root',
+                   spp_appliance=spp_appliance, spp_provider=spp_provider, spp_user=spp_user,
+                   spp_password=spp_password, spp_credential_type='privatekey',
+                   spp_include_passphrase=true) | first }}
+      no_log: true
 """
 
 RETURN = """
@@ -147,9 +164,10 @@ _raw:
   description:
     - A single-element list containing the retrieved credential.
     - For password lookups, the element is the plaintext password.
-    - For privatekey lookups, the element is the PEM-formatted SSH private key.
+    - For privatekey lookups, the element is the SSH private-key string by default.
+    - With spp_include_passphrase enabled, a privatekey element is a mapping with PrivateKey and Passphrase keys.
   type: list
-  elements: str
+  elements: raw
 """
 
 
@@ -330,6 +348,15 @@ def _checkout_with_retry(client, request_id, credential_type, timeout=CHECKOUT_D
     raise AnsibleError(last_error)
 
 
+def _format_ssh_key(credential, include_passphrase):
+    """Return the legacy key string or the requested key and passphrase."""
+    if not include_passphrase:
+        return credential.get("PrivateKey", credential) if isinstance(credential, dict) else credential
+    if not isinstance(credential, dict) or not {"PrivateKey", "Passphrase"} <= credential.keys():
+        raise AnsibleError("SSH key checkout did not include both PrivateKey and Passphrase.")
+    return {"PrivateKey": credential["PrivateKey"], "Passphrase": credential["Passphrase"]}
+
+
 class LookupModule(LookupBase):
 
     def run(self, terms, variables=None, **kwargs):
@@ -342,6 +369,7 @@ class LookupModule(LookupBase):
         username = self.get_option("spp_user")
         password = self.get_option("spp_password")
         credential_type = self.get_option("spp_credential_type")
+        include_passphrase = self.get_option("spp_include_passphrase")
         tls_cert = self.get_option("spp_ca_cert")
         validate_certs = self.get_option("spp_validate_certs")
         checkout_timeout = self.get_option("spp_checkout_timeout")
@@ -388,8 +416,8 @@ class LookupModule(LookupBase):
                 )
                 credential = _checkout_with_retry(client, request_id, credential_type,
                                                  timeout=checkout_timeout)
-                if credential_type == "privatekey" and isinstance(credential, dict):
-                    credential = credential.get("PrivateKey", credential)
+                if credential_type == "privatekey":
+                    credential = _format_ssh_key(credential, include_passphrase)
                 ret.append(credential)
         except AnsibleError:
             raise
