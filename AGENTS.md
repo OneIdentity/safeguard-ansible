@@ -3,7 +3,7 @@
 Ansible integrations for One Identity Safeguard for Privileged Passwords (SPP).
 This repo ships an Ansible Galaxy collection plus an AWX / AAP managed
 credential plugin. Both components depend on
-[PySafeguard](https://github.com/OneIdentity/PySafeguard) (`pysafeguard>=8,<9`).
+[PySafeguard](https://github.com/OneIdentity/PySafeguard) (`pysafeguard>=8.2.2,<9`).
 
 Requires Python ≥ 3.10 and Ansible ≥ 2.14.
 
@@ -43,7 +43,7 @@ Key public entry points:
 Install shared dependencies before validation:
 
 ```bash
-python -m pip install "pysafeguard>=8,<9" pytest build twine
+python -m pip install "pysafeguard>=8.2.2,<9" pytest build twine
 python -m pip install ansible-core antsibull-changelog
 ```
 

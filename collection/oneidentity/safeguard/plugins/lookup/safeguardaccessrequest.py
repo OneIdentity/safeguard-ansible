@@ -111,7 +111,7 @@ DOCUMENTATION = """
           - section: safeguard
             key: spp_checkout_timeout
     notes:
-      - The safeguardaccessrequest lookup plugin requires OneIdentity PySafeguard module (>=8.0).
+      - The safeguardaccessrequest lookup plugin requires One Identity PySafeguard (>=8.2.2,<9).
       - See https://github.com/OneIdentity/PySafeguard
       - This plugin assumes access policies are configured for auto-approval by default. If
         approval is required, increase spp_checkout_timeout to allow time for the approval

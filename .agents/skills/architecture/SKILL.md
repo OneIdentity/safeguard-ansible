@@ -10,7 +10,7 @@ This repository contains two distributable integrations for One Identity
 Safeguard for Privileged Passwords (SPP):
 - an **Ansible Galaxy collection** in `collection/oneidentity/safeguard/`
 - an **AWX / AAP managed credential plugin** in `credential_type_plugin/`
-Both are thin adapters over `pysafeguard>=8,<9`; the repo does not implement its
+Both are thin adapters over `pysafeguard>=8.2.2,<9`; the repo does not implement its
 own Safeguard REST client.
 ## Directory map
 ```

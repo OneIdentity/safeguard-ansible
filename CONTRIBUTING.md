@@ -16,7 +16,7 @@ API.
   [Ansible](https://docs.ansible.com/) (`ansible-core >= 2.14`).
 - Development dependencies:
 
-      python -m pip install "pysafeguard>=8,<9" pytest build twine ansible-core
+      python -m pip install "pysafeguard>=8.2.2,<9" pytest build twine ansible-core
 
 - (Optional) a Safeguard for Privileged Passwords appliance for the
   integration tests.

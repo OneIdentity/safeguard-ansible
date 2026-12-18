@@ -1,6 +1,6 @@
 namespace: oneidentity
 name: safeguardcollection
-version: 2.0.1
+version: 2.0.2
 readme: README.md
 authors:
   - "One Identity LLC <support@oneidentity.com>"

@@ -8,10 +8,10 @@ The Safeguard Credentials lookup plugin retrieves credentials from SPP through t
 
 ### Prerequisites
 
-All of the Safeguard plugins have a dependency on One Identity PySafeguard python module (version 8.0 or later). PySafeguard provides a native python client library for accessing the SPP appliance. PySafeguard can be installed by running the following command:
+The Safeguard lookup plugins require One Identity PySafeguard `>=8.2.2,<9`. PySafeguard provides a Python client for the SPP appliance. Install it with:
 
 ```text
-> python3 -m pip install "pysafeguard>=8,<9"
+> python3 -m pip install "pysafeguard>=8.2.2,<9"
 ```
 
 PySafeguard requires Python 3.10 or later.
@@ -27,7 +27,7 @@ Installation of the Safeguard collection must be done using the Ansible-Galaxy c
 From the Ansible host computer, run the following commands:
 
 ```text
-> pip install "pysafeguard>=8,<9"
+> pip install "pysafeguard>=8.2.2,<9"
 > ansible-galaxy collection install oneidentity.safeguardcollection -p <your-collection-location>
 ```
 
@@ -37,7 +37,7 @@ From the Ansible host computer, run the following commands:
 2. Install PySafeguard and the Safeguard resource collection:
 
 ```text
-> pip install "pysafeguard>=8,<9"
+> pip install "pysafeguard>=8.2.2,<9"
 > ansible-galaxy collection install oneidentity-safeguardcollection-<version>.tar.gz -p <your-collection-location>
 ```
 
