@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "safeguardcredentialtype"
-version = "2.0.1"
+version = "2.0.2"
 description = "One Identity Safeguard Credential Type plugin for Ansible"
 readme = { file = "README.md", content-type = "text/markdown" }
 license = "Apache-2.0"
@@ -17,7 +17,7 @@ maintainers = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-    "pysafeguard>=8,<9",
+    "pysafeguard>=8.2.2,<9",
 ]
 
 [project.urls]

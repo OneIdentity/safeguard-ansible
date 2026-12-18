@@ -8,7 +8,7 @@ description: >-
 
 # PySafeguard API Patterns
 
-All three plugins in this repository depend on `pysafeguard>=8,<9`. This
+All three plugins in this repository depend on `pysafeguard>=8.2.2,<9`. This
 skill documents how they use the SDK so agents working on plugin code have
 the full picture.
 

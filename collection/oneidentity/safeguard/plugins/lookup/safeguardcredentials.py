@@ -38,7 +38,7 @@ DOCUMENTATION = """
     notes:
       - Please see the configuration for the Safeguard for Privileged Passwords Application to Application registration.
       - Each credential that is retrieved from Safeguard for Privileged Passwords will have an identifying API key.
-      - The safeguardcredentials lookup plugin requires OneIdentity PySafeguard module (>=8.0).
+      - The safeguardcredentials lookup plugin requires One Identity PySafeguard (>=8.2.2,<9).
       - See https://github.com/OneIdentity/PySafeguard
     seealso:
       - plugin: oneidentity.safeguardcollection.safeguardaccessrequest

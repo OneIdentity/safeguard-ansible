@@ -11,7 +11,7 @@ These plugins allow Ansible playbooks, inventory files, and templates to pull cr
 
 - Python ≥ 3.10
 - Ansible ≥ 2.14
-- [PySafeguard](https://github.com/OneIdentity/PySafeguard) ≥ 8.0
+- [PySafeguard](https://github.com/OneIdentity/PySafeguard) `>=8.2.2,<9`
 
 ## Installation and usage
 

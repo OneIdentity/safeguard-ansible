@@ -8,7 +8,7 @@ Ansible is an automation platform for handling the deployment and maintenance of
 
 This repository provides Ansible plugins for integrating with One Identity Safeguard for Privileged Passwords (SPP). These plugins allow Ansible playbooks and the Ansible Automation Platform environment to pull credentials directly from SPP so that they can be used to perform tasks securely — without storing passwords in playbooks, inventory files, or version control.
 
-All plugins depend on the [PySafeguard](https://github.com/OneIdentity/PySafeguard) Python SDK (v8+) and require Python ≥ 3.10 and Ansible ≥ 2.14.
+All plugins require the [PySafeguard](https://github.com/OneIdentity/PySafeguard) Python SDK (`>=8.2.2,<9`), Python ≥ 3.10, and Ansible ≥ 2.14.
 
 ## Contents
 
