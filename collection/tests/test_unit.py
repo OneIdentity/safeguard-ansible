@@ -302,6 +302,50 @@ class TestCheckoutWithRetry:
 
 
 # ---------------------------------------------------------------------------
+# safeguardaccessrequest — SSH key checkout result
+# ---------------------------------------------------------------------------
+
+class TestSshKeyCheckoutResult:
+    @pytest.mark.parametrize(("include_passphrase", "expected"), [
+        (False, "test-key"),
+        (True, {"PrivateKey": "test-key", "Passphrase": "test-passphrase"}),
+    ])
+    def test_lookup_returns_selected_shape(self, monkeypatch, include_passphrase, expected):
+        import safeguardaccessrequest as plugin
+
+        lookup = plugin.LookupModule()
+        monkeypatch.setattr(lookup, "set_options", MagicMock())
+        monkeypatch.setattr(lookup, "get_option", {
+            "spp_appliance": "appliance.example",
+            "spp_provider": "local",
+            "spp_user": "test-user",
+            "spp_password": "test-password",
+            "spp_credential_type": "privatekey",
+            "spp_include_passphrase": include_passphrase,
+            "spp_ca_cert": None,
+            "spp_validate_certs": True,
+            "spp_checkout_timeout": 90,
+        }.__getitem__)
+        monkeypatch.setattr(plugin, "SafeguardClient", MagicMock())
+        monkeypatch.setattr(plugin, "_find_entitlement",
+                            MagicMock(return_value={"AccountId": 1, "AssetId": 2}))
+        monkeypatch.setattr(plugin, "_create_or_reuse_request", MagicMock(return_value="request"))
+        monkeypatch.setattr(plugin, "_checkout_with_retry", MagicMock(return_value={
+            "PrivateKey": "test-key", "Passphrase": "test-passphrase", "PublicKey": "test-public-key",
+        }))
+
+        assert lookup.run(["asset"]) == [expected]
+
+    def test_missing_passphrase_is_reported_without_key_material(self):
+        from ansible.errors import AnsibleError
+        from safeguardaccessrequest import _format_ssh_key
+
+        with pytest.raises(AnsibleError, match="did not include both PrivateKey and Passphrase") as error:
+            _format_ssh_key({"PrivateKey": "test-key"}, include_passphrase=True)
+        assert "test-key" not in str(error.value)
+
+
+# ---------------------------------------------------------------------------
 # safeguardaccessrequest — _create_or_reuse_request
 # ---------------------------------------------------------------------------
 

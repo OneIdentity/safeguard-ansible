@@ -113,10 +113,14 @@ Parameters:
 * **spp_user** - The authentication user name.
 * **spp_password** - The authentication password.
 * **spp_credential_type** (optional) - Type of credential to retrieve: `password` (default) or `privatekey`.
+* **spp_include_passphrase** (optional) - For `privatekey` lookups, return a mapping with `PrivateKey` and `Passphrase` instead of just the key string. Defaults to `false`.
 * **spp_ca_cert** (optional) - Full path to a CA certificate bundle for TLS verification. When provided, overrides the system CA store.
 * **spp_validate_certs** (optional) - Whether to validate TLS certificates (default: `true`). Set to `false` only for testing with self-signed certificates.
 
 ## Examples
+
+To check out both the SSH private key and its passphrase, see the
+[passphrase-protected key example](#example-using-a-passphrase-protected-key).
 
 Inventory file:
 
@@ -191,15 +195,73 @@ Playbook file:
 
 ## Using Retrieved SSH Keys for Host Authentication
 
-The lookup plugins return SSH private keys as strings. However, Ansible's SSH connection layer only accepts a **file path** via `ansible_ssh_private_key_file` — there is no variable for inline key content. This means you cannot use an SSH key lookup directly in inventory the way you can with `ansible_password`.
+### Example using a passphrase-protected key
 
-The recommended pattern is a multi-play playbook that:
+With **ansible-core 2.19 or later**, the built-in SSH connection can use an
+inline private key and passphrase. This recipe requires a key in OpenSSH
+private-key format (`BEGIN OPENSSH PRIVATE KEY`), `ssh-agent` on the control
+node, and `bcrypt` installed in Ansible's Python environment to unlock the key.
+The recipe checks out the key once and uses both fields to connect to the
+target without writing either secret to a file.
+
+This example expects an inventory host named `app01` and a Safeguard SSH key
+entitlement for the `svc_ansible` account on the `app01` asset. Supply
+Safeguard login settings through `SPP_APPLIANCE`, `SPP_PROVIDER`, `SPP_USER`,
+and `SPP_PASSWORD` in the control node's environment. Set `SPP_CA_CERT` if the
+appliance CA is not in the system trust store.
+
+```yaml
+- name: Check out the SSH key and passphrase from Safeguard
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Retrieve both fields from a single checkout
+      ansible.builtin.set_fact:
+        spp_ssh_key: >-
+          {{ query('oneidentity.safeguardcollection.safeguardaccessrequest',
+                   'app01', 'svc_ansible', spp_credential_type='privatekey',
+                   spp_include_passphrase=true) | first }}
+      no_log: true
+
+- name: Connect to the target with the checked-out key
+  hosts: app01
+  gather_facts: false
+  vars:
+    ansible_connection: ansible.builtin.ssh
+    ansible_user: svc_ansible
+    ansible_private_key: "{{ hostvars['localhost']['spp_ssh_key']['PrivateKey'] }}"
+    ansible_private_key_passphrase: "{{ hostvars['localhost']['spp_ssh_key']['Passphrase'] }}"
+  tasks:
+    - name: Verify the SSH connection
+      ansible.builtin.ping:
+      no_log: true
+```
+
+Save the playbook as `ssh-with-safeguard.yml` and run it with a dedicated SSH
+agent that Ansible starts and stops for this run:
+
+```sh
+ANSIBLE_SSH_AGENT=auto ansible-playbook -i inventory.yml ssh-with-safeguard.yml
+```
+
+`query()` returns a list; `| first` extracts the mapping containing both
+`PrivateKey` and `Passphrase`. Keep `no_log: true` on tasks that retrieve or
+use either secret. The
+[`ansible_private_key_passphrase` setting](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/ssh_connection.html#parameter-private_key_passphrase)
+works only with an inline key, not with `ansible_ssh_private_key_file`.
+
+### Temporary files for unencrypted keys
+
+When inline key support is unavailable, use a temporary key file for an
+unencrypted SSH key. `ansible_ssh_private_key_file` expects a **file path**,
+not the key text returned by a lookup. The file-based pattern:
 
 1. Retrieves the key and writes it to a temporary file on the **Ansible control node**
 2. Connects to managed hosts using that file
 3. Cleans up the temporary file
 
-### Example using the A2A plugin
+#### Example using the A2A plugin
 
 ```yaml
 - name: Retrieve SSH key from SPP (runs on the Ansible control node)
@@ -251,7 +313,7 @@ The recommended pattern is a multi-play playbook that:
       when: spp_key_file is defined
 ```
 
-### Example using the Access Request plugin
+#### Example using the Access Request plugin
 
 ```yaml
 - name: Retrieve SSH key via Access Request (runs on the Ansible control node)
@@ -300,20 +362,10 @@ The recommended pattern is a multi-play playbook that:
       when: spp_key_file is defined
 ```
 
-### Security notes
+#### Security notes for temporary key files
 
 * The temporary key file is created with mode `0600` so only the Ansible user can read it.
 * The `copy` task uses `no_log: true` to prevent the key from appearing in Ansible output.
 * The raw key is never stored in an Ansible fact — the lookup is evaluated directly inside the `copy` task's `content` parameter. Only the file **path** is persisted as a fact.
 * Cleanup is best-effort: if the playbook run is interrupted before the final play executes, the temporary file will remain on disk. Consider additional safeguards (e.g., a cron job to purge stale key files) in security-sensitive environments.
 * The temporary file lives on the **Ansible control node** (or execution node in AWX/AAP). It is never transferred to managed hosts.
-
-### Why not use inventory-based lookup for SSH keys?
-
-For passwords, you can use a lookup directly in inventory (`ansible_password: "{{ lookup(...) }}"`). This works because Ansible passes passwords as strings to the SSH connection.
-
-SSH keys are different — Ansible requires a **file path** (`ansible_ssh_private_key_file`), not the key content. The file must already exist on the control node before the connection is established, which means a prior localhost play is needed to create it. This is why the multi-play pattern shown above is necessary.
-
-### Advanced alternative: ssh-agent
-
-If writing the key to disk is unacceptable, an advanced alternative is to load the key into a running `ssh-agent` process on the control node. This avoids persisting the key to a file but requires managing the agent lifecycle and ensuring `SSH_AUTH_SOCK` is propagated correctly. This approach is outside the scope of these examples.
